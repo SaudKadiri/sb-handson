@@ -2,6 +2,7 @@ package com.blest.auth.util;
 
 import java.time.Duration;
 import java.util.Date;
+import java.util.List;
 
 import javax.crypto.SecretKey;
 
@@ -33,12 +34,12 @@ public class JwtUtil {
         return Jwts.parser().verifyWith(getSigningKey()).build().parseSignedClaims(token).getPayload();
     }
 
-    public String generateToken(String username, String role) {
+    public String generateToken(String username, List<String> roles) {
         final long currentTimeMillis = System.currentTimeMillis();
         return Jwts
                 .builder()
                 .subject(username)
-                .claim("role", role)
+                .claim("roles", roles)
                 .issuedAt(new Date(currentTimeMillis))
                 .expiration(new Date(currentTimeMillis + ttlMs))
                 .signWith(getSigningKey())
@@ -62,7 +63,15 @@ public class JwtUtil {
         return getClaims(token).getSubject();
     }
 
-    public String getRoleFromToken(String token) {
-        return (String) getClaims(token).get("role");
+    public List<String> getRolesFromToken(String token) {
+        Object rolesObj = getClaims(token).get("roles");
+        if (rolesObj instanceof List<?>) {
+            List<?> rolesList = (List<?>) rolesObj;
+            return rolesList.stream()
+                .filter(String.class::isInstance)
+                .map(String.class::cast)
+                .toList();
+        }
+        return List.of();
     }
 }
