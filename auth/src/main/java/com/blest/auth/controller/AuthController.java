@@ -3,7 +3,7 @@ package com.blest.auth.controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.blest.auth.util.JwtUtil;
+import com.blest.auth.util.JwtAuthUtil;
 
 import java.util.List;
 import java.util.Optional;
@@ -26,11 +26,11 @@ public class AuthController {
     private record UserCreds(String username, String password) {}
     private record AuthResponse(String message, Optional<String> token) {}
 
-    private final JwtUtil jwtUtil;
+    private final JwtAuthUtil jwtAuthUtil;
     private final AuthenticationManager authenticationManager;
     
-    public AuthController(JwtUtil jwtUtil, AuthenticationManager authenticationManager) {
-        this.jwtUtil = jwtUtil;
+    public AuthController(JwtAuthUtil jwtAuthUtil, AuthenticationManager authenticationManager) {
+        this.jwtAuthUtil = jwtAuthUtil;
         this.authenticationManager = authenticationManager;
     }
 
@@ -44,8 +44,7 @@ public class AuthController {
                         .map(GrantedAuthority::getAuthority)
                         .filter(authority -> authority.startsWith("ROLE_"))
                     .toList();
-            String jwtToken = jwtUtil.generateToken(userCreds.username(), roles);
-
+            String jwtToken = jwtAuthUtil.generateToken(userCreds.username(), roles);
             return ResponseEntity.ok(new AuthResponse("Successfully Verifed", Optional.of(jwtToken)));
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)

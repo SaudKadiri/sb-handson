@@ -22,7 +22,7 @@ public class StudentController {
         List.of("Saud", "Harry", "Daniel", "Smith")
     );
 
-    @GetMapping("/")
+    @GetMapping
     public Set<String> getStudents() {
         return students;
     }

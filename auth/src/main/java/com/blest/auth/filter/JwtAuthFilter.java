@@ -1,16 +1,14 @@
 package com.blest.auth.filter;
 
 import java.io.IOException;
-import java.util.List;
 
 import org.springframework.http.HttpHeaders;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import com.blest.auth.util.JwtUtil;
+import com.blest.auth.util.JwtAuthUtil;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -19,30 +17,32 @@ import jakarta.servlet.http.HttpServletResponse;
 
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
-    private JwtUtil jwtUtil;
+    private static final String BEARER_PREFIX = "Bearer ";
+    private JwtAuthUtil jwtAuthUtil;
 
-    public JwtAuthFilter(JwtUtil jwtUtil) {
-        this.jwtUtil = jwtUtil;
+    public JwtAuthFilter(JwtAuthUtil jwtAuthUtil) {
+        this.jwtAuthUtil = jwtAuthUtil;
     }
 
     @Override
     protected void doFilterInternal(
-            HttpServletRequest request,
-            HttpServletResponse response,
-            FilterChain filterChain) throws ServletException, IOException {
+        HttpServletRequest request,
+        HttpServletResponse response,
+        FilterChain filterChain
+    ) throws ServletException, IOException {
         final String authHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            filterChain.doFilter(request, response);
-            return;
-        }
-        final String token = authHeader.substring(7);
-        if (jwtUtil.validateToken(token)) {
-            final String username = jwtUtil.getUsernameFromToken(token);
-            final List<SimpleGrantedAuthority> authorities = jwtUtil.getRolesFromToken(token).stream().map(SimpleGrantedAuthority::new).toList();
-            UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
-                username, null, authorities
-            );
-            SecurityContextHolder.getContext().setAuthentication(auth);
+        System.out.println(authHeader);
+        if (authHeader != null
+            && authHeader.startsWith(BEARER_PREFIX)
+            && SecurityContextHolder.getContext().getAuthentication() == null
+        ) {
+            final String token = authHeader.substring(BEARER_PREFIX.length());
+            try {
+                Authentication auth = jwtAuthUtil.getAuthentication(token);
+                SecurityContextHolder.getContext().setAuthentication(auth);
+            } catch (Exception e) {
+                System.out.println("Authentication failed");
+            }
         }
         filterChain.doFilter(request, response);
     }
